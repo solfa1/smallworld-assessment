@@ -1,0 +1,33 @@
+services:
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  api:
+    build: .
+    command: sh -c "python manage.py migrate && gunicorn config.wsgi --bind 0.0.0.0:8000"
+    env_file: .env
+    environment:
+      DB_PATH: /data/db.sqlite3
+    ports:
+      - "8000:8000"
+    volumes:
+      - dbdata:/data
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  worker:
+    build: .
+    command: celery -A config worker --loglevel=info
+    env_file: .env
+    depends_on:
+      redis:
+        condition: service_healthy
+
+volumes:
+  dbdata:
