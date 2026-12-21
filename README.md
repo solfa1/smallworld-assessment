@@ -61,7 +61,7 @@ How I would deploy on AWS:
 - Build the image in CI and tag it with the commit SHA, then push it to ECR.
 - Run the API and the worker as two services on ECS Fargate, using that image.
 - Put a manual approval step before the deploy, for example a GitHub environment with a required reviewer, so a person approves each release.
-- Verify a release by logging in, submitting a task, reading its status, and watching the 5xx rate and the worker logs for a few minutes.
+- Verify a release by logging in, submitting a task, reading its status, and watching the potential error rate and the worker logs for a few minutes.
 - Roll back by redeploying the previous image tag, which is possible because every image is tied to a commit.
 
 I have not deployed this to AWS.
@@ -75,7 +75,7 @@ The Terraform in `infra/terraform` is an example that I checked with `terraform 
 - **Secrets Manager.** The Django secret key has a secret slot in Terraform, and the value is set separately with the AWS CLI so it never appears in the repo or the Terraform state.
 - **IAM role for the app.** It can read that one secret and nothing else.
 
-Left out on purpose: the ECS service, the load balancer, and the network paths the app needs to pull images and write logs (VPC endpoints or a NAT gateway). I would add these next. The database is SQLite on a Docker volume, which only works for one API container, so I would move it to RDS.
+Left out on purpose: the ECS service, the load balancer, and the network paths the app needs to pull images and write logs (VPC endpoints or a NAT gateway). The database is SQLite on a Docker volume, which only works for one API container, so I would move it to RDS.
 
 ## Security
 
@@ -100,7 +100,7 @@ Scenario: shortly after a release, API errors go up and AWS reports unexpected a
 
 ## What I noticed in SmallWorld
 
-I explored the photo upload feature by uploading pictures [to my profile / in a post / in a chat]. The concern I would prioritise when supporting it is the safety and privacy of uploaded images. Users send arbitrary files into storage, so a disguised file, an oversized upload or a misconfigured bucket could either harm the service or expose private photos. Photos can also carry metadata such as GPS location, so I would verify whether it is stripped before images are shown to other users. I did not test this in the app.
+I explored the photo upload feature by uploading pictures in a post. The concern I would prioritise when supporting it is the safety and privacy of uploaded images. Users send arbitrary files into storage, so a disguised file, an oversized upload or a misconfigured bucket could either harm the service or expose private photos. Photos can also carry metadata such as GPS location, so I would verify whether it is stripped before images are shown to other users. I did not test this in the app.
 
 I would monitor:
 
